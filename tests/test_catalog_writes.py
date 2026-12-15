@@ -95,3 +95,15 @@ def test_models_cli_can_list_models_without_a_writable_cache(tmp_path, monkeypat
     assert result["models"][0]["id"] == "available"
     assert result["source"] == "network (cache write failed)"
     assert (tmp_path / "catalog").read_text() == "occupied"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX modes; Windows uses the profile's ACLs")
+def test_a_first_cache_write_creates_the_data_dir_owner_only(tmp_path):
+    data_dir = tmp_path / "home" / ".freefall"
+    old = os.umask(0o022)
+    try:
+        refresh(Config(data_dir=str(data_dir)), "m")
+    finally:
+        os.umask(old)
+    assert (data_dir.stat().st_mode & 0o777) == 0o700
+    assert ((data_dir / "catalog").stat().st_mode & 0o777) == 0o700

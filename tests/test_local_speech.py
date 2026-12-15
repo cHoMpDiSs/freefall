@@ -190,3 +190,16 @@ def test_the_catalog_is_pinned_and_each_spec_makes_a_recognizer():
 def test_language_follows_the_user(monkeypatch):
     monkeypatch.setenv("FREEFALL_SPEECH_LANGUAGE", "fr-FR")
     assert local_speech.language(("en", "de", "es", "fr")) == "fr"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX modes; Windows uses the profile's ACLs")
+def test_install_creates_missing_model_folders_owner_only(files, monkeypatch, tmp_path):
+    root = tmp_path / "home" / ".freefall" / "models"
+    monkeypatch.setenv("FREEFALL_MODELS_DIR", str(root))
+    old = os.umask(0o022)
+    try:
+        folder = local_speech.install(SPEC, http=web(files))
+    finally:
+        os.umask(old)
+    for d in (root.parent, root, folder):
+        assert (d.stat().st_mode & 0o777) == 0o700, d

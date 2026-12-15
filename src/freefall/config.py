@@ -369,6 +369,21 @@ def _coerce(current: Any, raw: str) -> Any:
     return raw
 
 
+def mkdir_private(path: Path) -> None:
+    """Create `path` and every missing parent owner-only (0700).
+
+    `mkdir(parents=True)` gives parents the umask's default (often 0755) even
+    with a mode, so a first write under ~/.freefall would leave it readable to
+    others. Folders that already exist keep the mode their owner gave them.
+    """
+    missing = []
+    while not path.exists():
+        missing.append(path)
+        path = path.parent
+    for d in reversed(missing):
+        d.mkdir(mode=0o700, exist_ok=True)
+
+
 class ConfigError(ValueError):
     """A config file could not be opened or parsed."""
 

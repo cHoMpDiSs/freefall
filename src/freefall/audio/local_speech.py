@@ -28,6 +28,8 @@ from typing import Callable, Iterable
 
 import httpx
 
+from ..config import mkdir_private
+
 RATE = 16_000
 THREADS = 4  # more is slower for Parakeet on the machines measured
 CHUNK = 1 << 20
@@ -231,7 +233,7 @@ def install(
     its hash matched, so a stopped download never looks installed."""
     model = MODELS[spec]
     folder = model_dir(spec)
-    folder.mkdir(parents=True, exist_ok=True)
+    mkdir_private(folder)
     total = sum(size for _, size, _ in model.files.values())
     done = 0
     client = http or httpx.Client(follow_redirects=True, timeout=httpx.Timeout(30.0))
